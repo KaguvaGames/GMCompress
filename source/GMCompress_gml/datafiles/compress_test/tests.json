@@ -1,0 +1,110 @@
+[
+ {
+  "file": "zstd_1.zst",
+  "bytes": 210310,
+  "xxh64": "39212891f01cb82f",
+  "dictionary": ""
+ },
+ {
+  "file": "zstd_fast.zst",
+  "bytes": 210310,
+  "xxh64": "39212891f01cb82f",
+  "dictionary": ""
+ },
+ {
+  "file": "zstd_22.zst",
+  "bytes": 210310,
+  "xxh64": "39212891f01cb82f",
+  "dictionary": ""
+ },
+ {
+  "file": "zstd_no_check.zst",
+  "bytes": 210310,
+  "xxh64": "39212891f01cb82f",
+  "dictionary": ""
+ },
+ {
+  "file": "zstd_no_size.zst",
+  "bytes": 210310,
+  "xxh64": "39212891f01cb82f",
+  "dictionary": ""
+ },
+ {
+  "file": "zstd_long.zst",
+  "bytes": 1048576,
+  "xxh64": "78946c5c1c507e64",
+  "dictionary": ""
+ },
+ {
+  "file": "zstd_threads.zst",
+  "bytes": 1048576,
+  "xxh64": "78946c5c1c507e64",
+  "dictionary": ""
+ },
+ {
+  "file": "zstd_zeros.zst",
+  "bytes": 30000000,
+  "xxh64": "a39c6db03586774b",
+  "dictionary": ""
+ },
+ {
+  "file": "zstd_dictionary.zst",
+  "bytes": 114,
+  "xxh64": "14d8246f95b5fd16",
+  "dictionary": "messages.dict"
+ },
+ {
+  "file": "zstd_raw_dictionary.zst",
+  "bytes": 3700,
+  "xxh64": "eb1595f9869d6f22",
+  "dictionary": "raw.dict"
+ },
+ {
+  "file": "lz4_1.lz4",
+  "bytes": 210310,
+  "xxh64": "39212891f01cb82f",
+  "dictionary": ""
+ },
+ {
+  "file": "lz4_12.lz4",
+  "bytes": 210310,
+  "xxh64": "39212891f01cb82f",
+  "dictionary": ""
+ },
+ {
+  "file": "lz4_fast.lz4",
+  "bytes": 210310,
+  "xxh64": "39212891f01cb82f",
+  "dictionary": ""
+ },
+ {
+  "file": "lz4_all_checks.lz4",
+  "bytes": 210310,
+  "xxh64": "39212891f01cb82f",
+  "dictionary": ""
+ },
+ {
+  "file": "lz4_linked.lz4",
+  "bytes": 1048576,
+  "xxh64": "78946c5c1c507e64",
+  "dictionary": ""
+ },
+ {
+  "file": "lz4_no_check.lz4",
+  "bytes": 210310,
+  "xxh64": "39212891f01cb82f",
+  "dictionary": ""
+ },
+ {
+  "file": "lz4_dictionary.lz4",
+  "bytes": 3700,
+  "xxh64": "eb1595f9869d6f22",
+  "dictionary": "raw.dict"
+ },
+ {
+  "file": "both.bin",
+  "bytes": 252,
+  "xxh64": "74be8a97d53360e7",
+  "dictionary": ""
+ }
+]

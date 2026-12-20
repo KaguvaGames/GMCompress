@@ -1,0 +1,84 @@
+{
+ "timeout": 1200000,
+ "pre": [
+  {
+   "before": "keep_files.js"
+  }
+ ],
+ "steps": [
+  {
+   "until": "Entering main loop",
+   "timeout": 120000
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "until": "shot tests ",
+   "timeout": 900000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "tests"
+  },
+  {
+   "until": "shot compare ",
+   "timeout": 400000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "compare"
+  },
+  {
+   "until": "shot menu ",
+   "timeout": 60000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "menu"
+  },
+  {
+   "until": "shot messages ",
+   "timeout": 120000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "messages"
+  },
+  {
+   "until": "shot background ",
+   "timeout": 120000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "background"
+  },
+  {
+   "until": "shot damage ",
+   "timeout": 60000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "damage"
+  },
+  {
+   "until": "RESULT=",
+   "timeout": 60000
+  },
+  {
+   "files": true
+  }
+ ]
+}

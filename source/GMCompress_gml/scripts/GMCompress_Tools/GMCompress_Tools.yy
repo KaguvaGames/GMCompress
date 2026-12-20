@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMCompress_Tools",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMCompress_Tools",
+  "parent":{"name":"GMCompress","path":"folders/GMCompress.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

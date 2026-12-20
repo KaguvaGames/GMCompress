@@ -1,0 +1,293 @@
+[gml_api]
+module GMCompress;
+
+// GMCompress: Zstandard and LZ4 for GameMaker. Buffers, streams, files, network messages and trained dictionaries.
+//
+// Most games only use the functions of the script GMCompress_Tools (compress_pack, compress_unpack, compress_pack_async...):
+// they have optional arguments and make the buffers. The functions here are the ones behind them, and the simple ones.
+//
+// The packed data is the standard format of both libraries: the programs zstd and lz4 read it, and GMCompress reads theirs.
+// Only the messages of compress_packet_pack have a format of their own, to save bytes.
+
+[global, bind = typed_gml]
+enum CompressFormat : int32
+{
+    Zstd = 0,  // Zstandard: small results, fast
+    Lz4 = 1    // larger results, the fastest
+}
+
+[global, bind = typed_gml]
+enum CompressError : int32
+{
+    Ok = 0,
+    InvalidHandle = -1,    // no such task, stream or dictionary (any more)
+    InvalidArgument = -2,
+    OutOfMemory = -3,
+    NotFinished = -4,      // the task has no result yet
+    NotSupported = -5,     // not on this platform
+    FileNotFound = -6,
+    FileFailed = -7,       // can't read or write it
+    DamagedData = -8,
+    CutShort = -9,         // the data ends too early
+    TooLarge = -10,        // unpacked it would be larger than the limit
+    WrongDictionary = -11, // it needs a dictionary, or another one
+    UnknownFormat = -12,   // neither Zstandard nor LZ4
+    BufferTooSmall = -13,
+    Cancelled = -14,
+    TrainingFailed = -15   // too few samples, or they have nothing in common
+}
+
+[global, bind = typed_gml]
+enum CompressStatus : int32
+{
+    None = 0,      // no such task (any more)
+    Waiting = 1,
+    Running = 2,
+    Done = 3,
+    Failed = 4,
+    Cancelled = 5
+}
+
+[global, bind = typed_gml]
+enum CompressChecksum : int32
+{
+    XXH32 = 0,     // 8 hex digits
+    XXH64 = 1      // 16 hex digits
+}
+
+// compress_get_info
+[global]
+class `[[CompressInfo]]` prototype Object
+{
+    [field] property format : real { get; set; }         // CompressFormat
+    [field] property unpacked_size : real { get; set; }  // bytes; -1 = the data doesn't say
+    [field] property packed_size : real { get; set; }
+    [field] property checksum : bool { get; set; }       // damage will be noticed for certain
+    [field] property dictionary_id : real { get; set; }  // 0 = it names none
+    [field] property frames : real { get; set; }         // parts, one after the other
+}
+
+// compress_get_state
+[global]
+class `[[CompressState]]` prototype Object
+{
+    [field] property threads : real { get; set; }        // 0 = tasks run in slices on the game's thread
+    [field] property web_workers : real { get; set; }    // HTML5: browser workers in use
+    [field] property tasks : real { get; set; }          // numbers that are still valid, finished ones too
+    [field] property streams : real { get; set; }
+    [field] property dictionaries : real { get; set; }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// General
+// ---------------------------------------------------------------------------------------------------------------------
+
+// "GMCompress 1.0.0"
+[global, bind = typed_gml]
+function compress_get_version() : string;
+
+// Version of the library behind a CompressFormat: "1.6.0"
+[global, bind = typed_gml]
+function compress_library_version(format : int32) : string;
+
+// Always true, except on HTML5 for a moment when the game starts, in browsers that load the WebAssembly part late
+[global, bind = typed_gml]
+function compress_is_ready() : bool;
+
+// CompressError of the last call (Ok when it worked)
+[global, bind = typed_gml]
+function compress_last_error_code() : int32;
+
+// Message of the last call that failed ("" after a call that worked)
+[global, bind = typed_gml]
+function compress_last_error() : string;
+
+// The largest unpacked size, in bytes, for all functions that aren't given one. 256 MB at the start. Set it to what your
+// game's data can really reach: it protects the memory from damaged and hostile data
+[global, bind = typed_gml]
+function compress_set_limit(bytes : real) : int32;
+
+[global, bind = typed_gml]
+function compress_get_limit() : real;
+
+// Levels of a CompressFormat: higher = smaller and slower. Below 0 = faster than level 1 and larger
+[global, bind = typed_gml]
+function compress_level_min(format : int32) : int32;
+[global, bind = typed_gml]
+function compress_level_max(format : int32) : int32;
+[global, bind = typed_gml]
+function compress_level_default(format : int32) : int32;
+
+// The largest result that compress_into can give for so many bytes
+[global, bind = typed_gml]
+function compress_bound(format : int32, size : real) : real;
+
+[global, bind = typed_gml, type_hint = `CompressState?`]
+function compress_get_state() : gmval;
+
+// Threads for tasks (on HTML5: browser workers). -1 = automatic, the default: up to 4, and one less than the processor has.
+// 0 = none: tasks run in slices on the game's thread. Waits for the tasks that are running. Returns the number in use
+[global, bind = typed_gml]
+function compress_set_threads(count : int32) : int32;
+
+// Without threads: milliseconds per frame that tasks may use. Default 4
+[global, bind = typed_gml]
+function compress_set_frame_budget(milliseconds : real) : int32;
+
+// Ends everything: files being written are finished, all else is cancelled without callbacks; streams and dictionaries are
+// freed. Also runs by itself when the game ends
+[global, finish_fn, bind = typed_gml]
+function compress_shutdown() : unit;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Dictionaries (compress_dictionary_load, _train, _save and _to_buffer are in GMCompress_Tools)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// The number that packed data carries, so that a wrong dictionary is noticed
+[global, bind = typed_gml]
+function compress_dictionary_get_id(dictionary : real) : real;
+
+// In bytes
+[global, bind = typed_gml]
+function compress_dictionary_get_size(dictionary : real) : real;
+
+// Tasks and streams that still use it are not disturbed
+[global, bind = typed_gml]
+function compress_dictionary_destroy(dictionary : real) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Streams (compress_stream_pack, _unpack, _write and _read are in GMCompress_Tools)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Bytes that compress_stream_read can give now. Unpacking: at most 256 KB, more may follow. Negative = a CompressError
+[global, bind = typed_gml]
+function compress_stream_available(stream : real) : real;
+
+// Packing: makes all that was written so far readable, for example at the end of a network message. Costs some bytes each time
+[global, bind = typed_gml]
+function compress_stream_flush(stream : real) : int32;
+
+// No more bytes will be written. Read the rest afterwards
+[global, bind = typed_gml]
+function compress_stream_finish(stream : real) : int32;
+
+// true when compress_stream_finish was called and everything has been read, or when the stream has failed
+[global, bind = typed_gml]
+function compress_stream_is_finished(stream : real) : bool;
+
+// Bytes written into it, and read from it, so far
+[global, bind = typed_gml]
+function compress_stream_total_in(stream : real) : real;
+[global, bind = typed_gml]
+function compress_stream_total_out(stream : real) : real;
+
+[global, bind = typed_gml]
+function compress_stream_destroy(stream : real) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tasks: what the _async functions of GMCompress_Tools return
+// ---------------------------------------------------------------------------------------------------------------------
+
+// CompressStatus
+[global, bind = typed_gml]
+function compress_task_get_status(task : real) : int32;
+
+// true when it is Done, Failed or Cancelled, or not known any more
+[global, bind = typed_gml]
+function compress_task_is_finished(task : real) : bool;
+
+// 0 to 1
+[global, bind = typed_gml]
+function compress_task_get_progress(task : real) : real;
+
+// The task ends as Cancelled as soon as its current step ends. Its callback still comes. A file being written keeps its old
+// content. false = it had already finished
+[global, bind = typed_gml]
+function compress_task_cancel(task : real) : bool;
+
+// Cancels the task if it is not finished, without a callback, and forgets it and its result
+[global, bind = typed_gml]
+function compress_task_destroy(task : real) : int32;
+
+// Blocks the game until the task has finished, at most `milliseconds` (-1 = as long as it takes). false = it hasn't. On
+// HTML5 a browser worker can only answer between two frames: there it returns false at once
+[global, bind = typed_gml]
+function compress_task_wait(task : real, milliseconds : int32) : bool;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// For GMCompress_Tools. level -1000 = the default one, dictionary 0 = none, limit -1 = compress_get_limit()
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Every frame
+[global, bind = typed_gml]
+function __compress_frame() : int32;
+
+// Android and iOS tell extensions nothing about the game's folders
+[global, bind = typed_gml]
+function __compress_set_save_area(path : string) : int32;
+
+// Packs or unpacks and keeps the result until __compress_held_read, which copies it and forgets it. Return its size
+[global, bind = typed_gml]
+function __compress_hold_packed([type_hint = buffer] buffer : gmval, offset : real, size : real, format : real, level : real, dictionary : real, checksum : bool) : real;
+[global, bind = typed_gml]
+function __compress_hold_unpacked([type_hint = buffer] buffer : gmval, offset : real, size : real, limit : real, dictionary : real) : real;
+[global, bind = typed_gml]
+function __compress_hold_dictionary(dictionary : real) : real;
+[global, bind = typed_gml]
+function __compress_hold_task(task : real) : real;
+[global, bind = typed_gml]
+function __compress_held_read([type_hint = buffer] destination : gmval) : int32;
+
+// Straight into a buffer. Return the bytes written
+[global, bind = typed_gml]
+function __compress_into([type_hint = buffer] buffer : gmval, offset : real, size : real, [type_hint = buffer] destination : gmval, destination_offset : real, format : real, level : real, dictionary : real, checksum : bool) : real;
+[global, bind = typed_gml]
+function __compress_unpack_into([type_hint = buffer] buffer : gmval, offset : real, size : real, [type_hint = buffer] destination : gmval, destination_offset : real, dictionary : real) : real;
+[global, bind = typed_gml]
+function __compress_packet_pack([type_hint = buffer] buffer : gmval, offset : real, size : real, [type_hint = buffer] destination : gmval, destination_offset : real, format : real, level : real, dictionary : real) : real;
+[global, bind = typed_gml]
+function __compress_packet_unpack([type_hint = buffer] buffer : gmval, offset : real, size : real, [type_hint = buffer] destination : gmval, destination_offset : real, dictionary : real) : real;
+
+[global, bind = typed_gml, type_hint = `CompressInfo?`]
+function __compress_inspect([type_hint = buffer] buffer : gmval, offset : real, size : real) : gmval;
+[global, bind = typed_gml]
+function __compress_checksum([type_hint = buffer] buffer : gmval, offset : real, size : real, kind : real) : string;
+
+[global, bind = typed_gml]
+function __compress_dictionary_load([type_hint = buffer] buffer : gmval, offset : real, size : real) : real;
+[global, bind = typed_gml]
+function __compress_dictionary_train([type_hint = buffer] buffer : gmval, [type_hint = `real[]`] sizes : gmval, max_size : real, level : real) : real;
+
+[global, bind = typed_gml]
+function __compress_stream_pack(format : real, level : real, dictionary : real, checksum : bool, total : real) : real;
+[global, bind = typed_gml]
+function __compress_stream_unpack(limit : real, dictionary : real) : real;
+[global, bind = typed_gml]
+function __compress_stream_write(stream : real, [type_hint = buffer] buffer : gmval, offset : real, size : real) : real;
+[global, bind = typed_gml]
+function __compress_stream_read(stream : real, [type_hint = buffer] buffer : gmval, offset : real, size : real) : real;
+
+// callback(task, status, message)
+[global, bind = typed_gml]
+function __compress_task_pack([type_hint = buffer] buffer : gmval, offset : real, size : real, format : real, level : real, dictionary : real, checksum : bool, [type_hint = `func?`] callback : gmval) : real;
+[global, bind = typed_gml]
+function __compress_task_unpack([type_hint = buffer] buffer : gmval, offset : real, size : real, limit : real, dictionary : real, [type_hint = `func?`] callback : gmval) : real;
+[global, bind = typed_gml]
+function __compress_task_file_pack(source : string, destination : string, format : real, level : real, dictionary : real, checksum : bool, [type_hint = `func?`] callback : gmval) : real;
+[global, bind = typed_gml]
+function __compress_task_file_unpack(source : string, destination : string, limit : real, dictionary : real, [type_hint = `func?`] callback : gmval) : real;
+[global, bind = typed_gml]
+function __compress_task_train([type_hint = buffer] buffer : gmval, [type_hint = `real[]`] sizes : gmval, max_size : real, level : real, [type_hint = `func?`] callback : gmval) : real;
+
+// The dictionary of a finished training: a number for compress_dictionary_*
+[global, bind = typed_gml]
+function __compress_task_dictionary(task : real) : real;
+// 0 = pack, 1 = unpack, 2 = pack a file, 3 = unpack a file, 4 = training
+[global, bind = typed_gml]
+function __compress_task_kind(task : real) : int32;
+[global, bind = typed_gml]
+function __compress_task_error_code(task : real) : int32;
+[global, bind = typed_gml]
+function __compress_task_error(task : real) : string;
+[global, bind = typed_gml]
+function __compress_task_bytes(task : real, out : bool) : real;

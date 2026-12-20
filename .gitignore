@@ -1,0 +1,10 @@
+# build trees
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder
+source/GMCompress_gml/extensions/GMCompress/*.pdb
+source/GMCompress_gml/extensions/GMCompress/*.lib
+source/GMCompress_gml/extensions/GMCompress/*.exp
+.DS_Store
+_work/
