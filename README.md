@@ -219,6 +219,11 @@ It adds to a game:
 | ![Network messages](docs/pictures/messages.png) | ![In the background](docs/pictures/background.png) |
 | ![Damaged data](docs/pictures/damage.png) | ![Self-test](docs/pictures/tests.png) |
 
+## Support
+
+GMCompress is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
+
 ## Licence
 
 [LICENSE](LICENSE). Zstandard and LZ4 are used under their BSD licences: [LICENSE-THIRD-PARTY.txt](LICENSE-THIRD-PARTY.txt). Their authors have nothing to do with GMCompress and don't recommend it.
