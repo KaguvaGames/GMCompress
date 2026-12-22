@@ -52,7 +52,7 @@ Often, yes. It is part of GameMaker and needs no extension.
 
 The save is JSON text, the tile map has 4 bytes a tile, the pixels are a picture with 4 bytes each. The messages are packed one by one. Times are the best of several tries in the demo (VM build), with buffers made and deleted as a game would.
 
-Windows and HTML5 (headless Edge) ran on a laptop from 2017 with an i7-7700HQ; macOS, the Android emulator and the iOS simulator on a Mac mini M1; Linux in a virtual machine on another PC. So compare inside one table, not between platforms. No phone was measured. On Windows and HTML5 nothing else of ours ran meanwhile; the other machines may have been busy with other work.
+Windows and HTML5 (headless Edge) ran on a laptop from 2017 with an i7-7700HQ; macOS, the Android emulator and the iOS simulator on a Mac mini M1; Linux in a virtual machine on another PC. So compare inside one table, not between platforms. On Windows and HTML5 nothing else of ours ran meanwhile; the other machines may have been busy with other work.
 
 **Packed size** (part of the raw size, smaller is better)
 
@@ -152,6 +152,52 @@ Windows and HTML5 (headless Edge) ran on a laptop from 2017 with an i7-7700HQ; m
 | `compress_packet_pack` LZ4 | 4.29 | 1.95 | 11.35 | 122.66 | 24.29 | 2.80 |
 | `compress_packet_unpack` LZ4 | 3.61 | 1.59 | 9.16 | 126.70 | 16.10 | 2.20 |
 
+### On real phones
+
+An iPhone 13 (iOS) and a Pixel 9 (Android), each running the demo's self-test.
+
+| iPhone 13 | Save (JSON) | Tile map | Pixels |
+|---|---:|---:|---:|
+| buffer_compress | 2.90 / 0.18 | 12.1 / 0.81 | 26.4 / 1.90 |
+| LZ4 | 0.28 / 0.14 | 0.94 / 0.56 | 1.14 / 0.44 |
+| LZ4 level 9 | 3.86 / 0.12 | 41.6 / 0.44 | 16.6 / 0.59 |
+| Zstandard 1 | 0.33 / 0.19 | 1.09 / 0.68 | 1.65 / 0.91 |
+| Zstandard 3 | 0.39 / 0.19 | 1.14 / 0.68 | 3.69 / 1.14 |
+| Zstandard 9 | 2.73 / 0.15 | 7.45 / 0.49 | 9.89 / 1.14 |
+| Zstandard 19 | 58.0 / 0.16 | 228 / 0.40 | 85.0 / 1.84 |
+
+| Pixel 9 | Save (JSON) | Tile map | Pixels |
+|---|---:|---:|---:|
+| buffer_compress | 3.69 / 0.19 | 15.2 / 0.75 | 28.7 / 2.74 |
+| LZ4 | 0.39 / 0.26 | 1.20 / 0.71 | 1.46 / 0.62 |
+| LZ4 level 9 | 4.36 / 0.27 | 50.3 / 0.64 | 17.9 / 0.83 |
+| Zstandard 1 | 0.48 / 0.29 | 1.38 / 0.80 | 1.97 / 1.02 |
+| Zstandard 3 | 0.52 / 0.29 | 1.42 / 0.78 | 4.46 / 1.32 |
+| Zstandard 9 | 3.22 / 0.30 | 8.88 / 0.69 | 15.2 / 1.40 |
+| Zstandard 19 | 66.5 / 0.33 | 260 / 0.81 | 131 / 1.93 |
+
+**Time to pack / unpack one message**, in microseconds (JSON, 56 bytes on average)
+
+| | iPhone 13 | Pixel 9 |
+|---|---:|---:|
+| buffer_compress | 19.0 / 0.9 | 5.3 / 0.7 |
+| LZ4 | 16.6 / 15.9 | 140.0 / 138.5 |
+| Zstandard 3 + dictionary | 15.6 / 14.7 | 136.6 / 135.3 |
+| LZ4 + dictionary | 15.0 / 14.6 | 137.0 / 135.4 |
+
+**What one call costs**, in microseconds, with 32 bytes
+
+| | iPhone 13 | Pixel 9 |
+|---|---:|---:|
+| `compress_get_limit` | 5.60 | 3.51 |
+| `buffer_compress` | 11.36 | 4.96 |
+| `buffer_decompress` | 0.60 | 0.66 |
+| `compress_pack` Zstandard | 21.42 | 183.47 |
+| `compress_pack` LZ4 | 21.22 | 188.64 |
+| `compress_unpack` Zstandard | 20.96 | 190.68 |
+| `compress_packet_pack` LZ4 | 15.29 | 138.69 |
+| `compress_packet_unpack` LZ4 | 14.87 | 142.19 |
+
 `buffer_compress` is written in JavaScript in HTML5 games and makes other sizes there; LZ4's fast levels do too, see [Limits](#limits).
 
 `python tools/data/tables.py` makes these tables from the logs of the self-test, which the demo writes on your own device.
@@ -167,12 +213,14 @@ The demo tests itself: good and damaged data, cut data, lies about the size, wro
 | Linux x64 | 1017 | 0 | Ubuntu in a virtual machine |
 | Android arm64 | 1017 | 0 | the emulator |
 | iOS | 1017 | 0 | the simulator |
+| iOS | 1017 | 0 | a real iPhone 13 |
+| Android arm64 | 1017 | 0 | a real Pixel 9 (Android 17) |
 | HTML5 | 985 | 0 | Edge without a window; fewer checks, because there are no files |
 
-- **Against the official programs:** the self-test unpacks files made by `zstd` 1.6.0 and `lz4` 1.11.1, and those programs unpacked the 40 files that the self-test packed on Windows, macOS, Linux and in the browser, without a difference. The files from Android and iOS have the same checksums as those from Windows.
+- **Against the official programs:** the self-test unpacks files made by `zstd` 1.6.0 and `lz4` 1.11.1, and those programs unpacked the 40 files that the self-test packed on Windows, macOS, Linux and in the browser, without a difference. The files from Android and iOS (emulator, simulator, Pixel 9 and iPhone 13) have the same checksums as those from Windows.
 - **The C++ alone:** more than 25,000 checks with random damage, with the address, undefined behaviour and thread sanitizers.
 
-**Never tried:** a real phone or tablet, an Intel Mac, 32-bit and x86 Android, Firefox, Safari and Chrome, and games compiled with YYC.
+**Never tried:** a tablet, an Intel Mac, 32-bit and x86 Android, Firefox, Safari and Chrome, and games compiled with YYC.
 
 ## Install
 
@@ -192,7 +240,7 @@ It adds to a game:
 
 ## Limits
 
-- On Android, GameMaker sends every call with a buffer through Java. That cost 0.12 to 0.17 ms a call on the emulator, whatever the size; on a phone it was never measured. For saves and levels it makes no difference. With many tiny messages per frame, put them in one buffer and pack that.
+- On Android, GameMaker sends every call with a buffer through Java. That cost 0.14 to 0.19 ms a call on a Pixel 9 (0.12 to 0.17 ms on the emulator), whatever the size; on an iPhone 13 it is 0.02 ms. For saves and levels it makes no difference. With many tiny messages per frame, put them in one buffer and pack that.
 - Don't compare packed data between platforms, compare the unpacked data. LZ4's fast levels pack the same input into slightly different bytes in a browser (and on 32-bit devices), because the library works with other word sizes there. All of them unpack everywhere to the same data. Zstandard and LZ4 level 9 gave the same bytes on every platform tested.
 - A dictionary trained in a browser can differ a little from one trained elsewhere from the same messages. Train once and give every player that one.
 - It doesn't read what `buffer_compress` made. Keep `buffer_decompress` for old saves.
