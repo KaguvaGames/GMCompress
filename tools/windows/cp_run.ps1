@@ -1,6 +1,6 @@
 # Builds the GMCompress demo with Igor and runs its autotest (GMCOMPRESS_AUTOTEST=1). Must run in the desktop session
 # (see cp_task.ps1). Usage: cp_run.ps1 -Root <repo folder> -Work <scratch folder>
-param([string]$Root = (Resolve-Path "$PSScriptRoot\..\..").Path, [string]$Work = 'C:\lxt\gmcompress\work')
+param([string]$Root = (Resolve-Path "$PSScriptRoot\..\..").Path, [string]$Work = "$env:TEMP\GMCompress\work")
 $ErrorActionPreference = 'Continue'
 $proj = "$Root\source\GMCompress_gml\GMCompress.yyp"
 $out = "$Work\out"

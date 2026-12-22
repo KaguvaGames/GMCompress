@@ -24,7 +24,7 @@ RUN="$WORK/run_$(date +%H%M%S)"; mkdir -p "$RUN"
 echo "== run (port $PORT, output $RUN)"
 if [ -n "${ON:-}" ]; then
     export EDGE_PORT=$((PORT + 20000))
-    ssh -o BatchMode=yes -L $EDGE_PORT:127.0.0.1:$EDGE_PORT -R $PORT:127.0.0.1:$PORT "$ON" "\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --headless=new --remote-debugging-port=$EDGE_PORT --user-data-dir=C:\\lxt\\gmcompress\\edge_$PORT --no-first-run --use-angle=swiftshader --enable-unsafe-swiftshader --mute-audio --window-size=1280,720 about:blank & ping -n 1000 127.0.0.1 >nul" > "$RUN/edge.log" 2>&1 </dev/null &
+    ssh -o BatchMode=yes -L $EDGE_PORT:127.0.0.1:$EDGE_PORT -R $PORT:127.0.0.1:$PORT "$ON" "\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --headless=new --remote-debugging-port=$EDGE_PORT --user-data-dir=%TEMP%\\gmcompress_edge_$PORT --no-first-run --use-angle=swiftshader --enable-unsafe-swiftshader --mute-audio --window-size=1280,720 about:blank & ping -n 1000 127.0.0.1 >nul" > "$RUN/edge.log" 2>&1 </dev/null &
     TUNNEL=$!
 fi
 node "$ROOT/tools/web/cp_cdp.mjs" "http://127.0.0.1:$PORT/index.html${QUERY-?autotest=1}" "$RUN" "${PLAN:-$ROOT/tools/web/plan_autotest.json}"

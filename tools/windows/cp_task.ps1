@@ -1,6 +1,6 @@
 # Runs cp_run.ps1 as a one-time scheduled task in the logged-in desktop session (a game started straight from SSH
 # runs in session 0 and has no window) and prints its transcript.
-param([string]$Root = (Resolve-Path "$PSScriptRoot\..\..").Path, [string]$Work = 'C:\lxt\gmcompress\work', [string]$Task = 'gmx_gmcompress')
+param([string]$Root = (Resolve-Path "$PSScriptRoot\..\..").Path, [string]$Work = "$env:TEMP\GMCompress\work", [string]$Task = 'gmx_gmcompress')
 New-Item -ItemType Directory -Force $Work | Out-Null
 $log = "$Work\task.log"; $done = "$Work\task.done"; $cmd = "$Work\task.cmd"; $wrap = "$Work\task_wrap.ps1"
 Remove-Item $log, $done -ErrorAction SilentlyContinue
