@@ -33,6 +33,20 @@ var _n = compress_packet_pack(message, 0, _size, wire, 0, CompressFormat.Zstd, u
 
 [The guide](docs/GUIDE.md) explains every function. [Notes for developers](docs/HANDOFF.md) say how it is built and tested.
 
+## When to use it
+
+**A good choice for:**
+
+- Packing big saves or levels without a pause: 0.5 ms against 3.7 ms with buffer_compress for 210 KB on a Pixel 9.
+- Web games, where GameMaker's own buffer_compress is slow: 1.1 ms against 48 ms for the same save.
+- Many small text messages with a shared dictionary, and data from strangers, thanks to a size limit.
+
+**Better with something else:**
+
+- A save of up to about 100 KB now and then: buffer_compress is built in, takes a few milliseconds and packs about as small.
+- Many tiny messages one by one on Android: each call costs 0.14 to 0.19 ms there, so buffer_compress is quicker.
+- Zip or 7z archives: this packs single files and buffers, so for desktop games look at ICompression.
+
 ## Is buffer_compress good enough?
 
 Often, yes. It is part of GameMaker and needs no extension.
