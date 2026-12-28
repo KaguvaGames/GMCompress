@@ -89,7 +89,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 5. Only in the demo, not in the extension: the fonts Noto Sans and Noto Sans Mono, Copyright 2022 The Noto Project Authors
-   (https://github.com/notofonts/latin-greek-cyrillic). SIL Open Font License 1.1: https://openfontlicense.org
+   (https://github.com/notofonts/latin-greek-cyrillic). SIL Open Font License 1.1: https://openfontlicense.org (text in tools/assets/OFL.txt)
 
 GMCompress is not made, checked or endorsed by the authors of these libraries, nor by YoYo Games.
 
